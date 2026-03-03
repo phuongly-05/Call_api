@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'models/food.dart';
+import 'models/cart.dart';
 import 'services/firebase_service.dart';
 import 'firebase_options.dart';
 
@@ -97,6 +98,52 @@ class _MyHomePageState extends State<MyHomePage> {
             ],
           ),
           actions: [
+            // Cart button with item count
+            Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: AnimatedBuilder(
+                animation: cart,
+                builder: (context, _) {
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      IconButton(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const CartPage()),
+                          );
+                        },
+                        icon: const Icon(Icons.shopping_cart),
+                      ),
+                      if (cart.itemCount > 0)
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 20,
+                              minHeight: 20,
+                            ),
+                            child: Text(
+                              '${cart.itemCount}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
             IconButton(
               onPressed: _refreshData,
               icon: const Icon(Icons.refresh),
@@ -235,11 +282,150 @@ class _MyHomePageState extends State<MyHomePage> {
                     ],
                   ),
                 ),
+                // Add to cart button
+                Column(
+                  children: [
+                    IconButton(
+                      onPressed: () {
+                        cart.addItem(f);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Đã thêm "${f.name}" vào giỏ'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.add_shopping_cart,
+                        color: Colors.orange,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class CartPage extends StatelessWidget {
+  const CartPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Giỏ hàng')),
+      body: AnimatedBuilder(
+        animation: cart,
+        builder: (context, _) {
+          final items = cart.items.values.toList();
+          if (items.isEmpty) {
+            return const Center(child: Text('Giỏ hàng trống'));
+          }
+          return Column(
+            children: [
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const Divider(),
+                  itemBuilder: (context, index) {
+                    final it = items[index];
+                    return ListTile(
+                      leading: Image.network(
+                        it.food.imageUrl,
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.fastfood),
+                      ),
+                      title: Text(it.food.name),
+                      subtitle: Text(
+                        '${it.food.price.toStringAsFixed(0)} đ x ${it.quantity} = ${it.total.toStringAsFixed(0)} đ',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.remove_circle_outline),
+                            onPressed: () => cart.removeSingle(it.food.id),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => cart.removeAll(it.food.id),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Tổng:',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    Text(
+                      '${cart.totalPrice.toStringAsFixed(0)} đ',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleLarge?.copyWith(color: Colors.green),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: ElevatedButton(
+                  onPressed: () {
+                    // For now just clear cart to simulate checkout
+                    showDialog(
+                      context: context,
+                      builder: (_) => AlertDialog(
+                        title: const Text('Xác nhận'),
+                        content: const Text('Thanh toán và xóa giỏ hàng?'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Hủy'),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              cart.clear();
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Đã thanh toán (giả lập)'),
+                                ),
+                              );
+                            },
+                            child: const Text('OK'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 24.0,
+                      vertical: 12.0,
+                    ),
+                    child: Text('Thanh toán'),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
