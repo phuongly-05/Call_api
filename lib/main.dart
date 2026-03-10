@@ -6,10 +6,8 @@ import 'services/firebase_service.dart';
 import 'firebase_options.dart';
 
 void main() async {
-  // Bắt buộc phải có dòng này khi sử dụng async trong hàm main
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Khởi tạo Firebase ngay tại đây để tránh khởi tạo nhiều lần trong Widget Tree
   try {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(
@@ -20,7 +18,6 @@ void main() async {
       );
     }
   } catch (e) {
-    // Nếu đã tồn tại app, chúng ta bỏ qua lỗi duplicate và tiếp tục chạy
     debugPrint("Firebase info: $e");
   }
 
@@ -33,6 +30,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      scaffoldMessengerKey: scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       title: 'Ứng dụng Đồ Ăn',
       theme: ThemeData(
@@ -44,6 +42,9 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
+final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});
